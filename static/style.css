@@ -1,0 +1,37 @@
+:root {
+  --bg: #f4f5f7; --card: #fff; --text: #1f2328; --muted: #6b7280;
+  --accent: #1a73e8; --border: #e2e4e8; --today: #e8f0fe; --danger: #d93025;
+}
+* { box-sizing: border-box; }
+body { margin: 0; font: 14px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); }
+header { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; padding: 16px 24px; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 1; }
+h1 { margin: 0; font-size: 20px; }
+.controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+select, input, button { font: inherit; padding: 6px 10px; border: 1px solid var(--border); border-radius: 6px; background: #fff; }
+#year { width: 90px; }
+#calendar { max-width: 240px; }
+button { cursor: pointer; }
+button:hover { border-color: var(--accent); }
+#status { padding: 8px 24px; color: var(--muted); min-height: 1.4em; }
+#status.error { color: var(--danger); }
+
+#grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; padding: 0 24px 24px; }
+.day { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 8px; min-height: 160px; box-shadow: 0 1px 2px rgba(0,0,0,.04); }
+.day.today { background: var(--today); border-color: var(--accent); }
+.day.weekend .wd { color: var(--danger); }
+.day-head { display: flex; align-items: baseline; gap: 8px; }
+.day-head .num { font-size: 22px; font-weight: 600; }
+.day-head .wd { color: var(--muted); text-transform: uppercase; font-size: 12px; letter-spacing: .04em; }
+.events { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+.events li { display: flex; gap: 6px; align-items: flex-start; padding: 6px 8px; border-left: 3px solid var(--cal-color, var(--accent)); background: #f8f9fb; border-radius: 4px; }
+.events .txt { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.events .time { display: block; color: var(--muted); font-size: 12px; }
+.events .empty { color: var(--muted); background: none; border: 0; padding: 0; font-style: italic; }
+.del { border: 0; background: none; color: var(--muted); padding: 0 4px; font-size: 16px; line-height: 1; }
+.del:hover { color: var(--danger); }
+.add { display: flex; flex-direction: column; gap: 6px; border-top: 1px dashed var(--border); padding-top: 8px; }
+.add input[name=summary] { width: 100%; }
+.times { display: flex; gap: 4px; }
+.times input { flex: 1; min-width: 0; padding: 4px 6px; }
+.add button { background: var(--accent); color: #fff; border-color: var(--accent); }
+.readonly .add, .readonly .del { display: none; }
