@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Admin</title>
+  <style>
+    body { margin: 0; font: 14px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: #f4f5f7; color: #1f2328; }
+    header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 24px; background: #fff; border-bottom: 1px solid #e2e4e8; }
+    h1 { margin: 0; font-size: 20px; }
+    nav ul { list-style: none; margin: 0; padding: 0; display: flex; gap: 8px; }
+    nav a { display: block; padding: 6px 12px; border-radius: 6px; color: #1a73e8; text-decoration: none; }
+    nav a:hover { background: #e8f0fe; }
+    .bar { display: flex; align-items: center; gap: 16px; }
+    button { font: inherit; padding: 6px 10px; border: 1px solid #e2e4e8; border-radius: 6px; background: #fff; cursor: pointer; }
+    main { padding: 24px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Admin</h1>
+    <div class="bar">
+      <nav>
+        <ul>
+          <li><a href="/calendar/">Calendar</a></li>
+        </ul>
+      </nav>
+      <form method="post" action="/logout"><button type="submit">Logout</button></form>
+    </div>
+  </header>
+  <main>
+    <p>Choose a section from the menu.</p>
+  </main>
+</body>
+</html>

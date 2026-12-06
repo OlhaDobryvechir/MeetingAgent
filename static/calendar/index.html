@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Calendar</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>Google Calendar</h1>
+    <div class="controls">
+      <select id="calendar" title="Calendar"></select>
+      <button id="prev" title="Previous month">&#8249;</button>
+      <select id="month" title="Month"></select>
+      <input id="year" type="number" min="1970" max="2100" title="Year">
+      <button id="next" title="Next month">&#8250;</button>
+      <button id="today">Today</button>
+    </div>
+  </header>
+  <div id="status"></div>
+  <main id="grid"></main>
+
+  <template id="day-tpl">
+    <section class="day">
+      <div class="day-head"><span class="num"></span><span class="wd"></span></div>
+      <ul class="events"></ul>
+      <form class="add">
+        <input name="summary" placeholder="New event…" required>
+        <div class="times">
+          <input name="start" type="time" title="Start (empty = all day)">
+          <input name="end" type="time" title="End">
+          <button type="submit">Add</button>
+        </div>
+      </form>
+    </section>
+  </template>
+
+  <script src="app.js"></script>
+</body>
+</html>

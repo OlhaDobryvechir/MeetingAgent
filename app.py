@@ -1,16 +1,21 @@
 """Flask backend for a Google Calendar month viewer/editor.
 
 Uses OAuth credentials of a *Desktop app* client (installed-app flow).
-On first run a browser window opens for consent; the token is cached in token.json.
+Google authorization runs lazily, the first time the calendar page (or a calendar API)
+is opened: a browser window opens for consent and the token is cached in token.json.
 """
 import calendar as pycal
+import hashlib
+import hmac
+import logging
 import os
+import secrets
 import threading
 from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
 from dotenv import load_dotenv
-from flask import Flask, jsonify, request, send_from_directory
+from flask import Flask, jsonify, redirect, request, send_from_directory, session
 from google.auth.transport.requests import Request
 from google.oauth2.credentials import Credentials
 from google_auth_oauthlib.flow import InstalledAppFlow
@@ -27,7 +32,23 @@ SCOPES = [
     "https://www.googleapis.com/auth/calendar.calendarlist.readonly",
 ]
 
-app = Flask(__name__, static_folder="static", static_url_path="")
+STATIC_DIR = os.path.join(BASE_DIR, "static")
+CALENDAR_DIR = os.path.join(STATIC_DIR, "calendar")
+
+# Static files are served by explicit routes below so that access can be checked.
+app = Flask(__name__, static_folder=None)
+app.secret_key = os.environ.get("SECRET_KEY") or secrets.token_hex(32)
+app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax")
+
+ADMIN_USER = os.environ.get("ADMIN_USER", "")
+ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "")
+PUBLIC_PATHS = {"/", "/index.html", "/login", "/logout", "/webhooks"}
+
+# Meta (Facebook Graph API) webhooks
+WEBHOOK_VERIFY_TOKEN = os.environ.get("WEBHOOK_VERIFY_TOKEN", "")
+META_APP_SECRET = os.environ.get("META_APP_SECRET", "")
+log = logging.getLogger("webhooks")
+logging.basicConfig(level=logging.INFO)
 
 _creds = None
 _creds_lock = threading.Lock()
@@ -86,9 +107,95 @@ def error_response(e: Exception):
     return jsonify(error=str(e)), 500
 
 
+@app.before_request
+def require_login():
+    if request.path in PUBLIC_PATHS or session.get("user"):
+        return None
+    if request.path.startswith("/api/"):
+        return jsonify(error="Not logged in"), 401
+    return redirect("/")
+
+
 @app.get("/")
+@app.get("/index.html")
 def index():
-    return send_from_directory(app.static_folder, "index.html")
+    return send_from_directory(STATIC_DIR, "index.html")
+
+
+@app.post("/login")
+def login():
+    username = request.form.get("username", "")
+    password = request.form.get("password", "")
+    ok = bool(ADMIN_USER and ADMIN_PASSWORD) and (
+        hmac.compare_digest(username.encode(), ADMIN_USER.encode())
+        & hmac.compare_digest(password.encode(), ADMIN_PASSWORD.encode())
+    )
+    if not ok:
+        return redirect("/?error=1")
+    session.clear()
+    session["user"] = username
+    return redirect("/admin.html")
+
+
+@app.post("/logout")
+def logout():
+    session.clear()
+    return redirect("/")
+
+
+@app.get("/admin.html")
+def admin():
+    return send_from_directory(STATIC_DIR, "admin.html")
+
+
+@app.get("/webhooks")
+def webhooks_verify():
+    """Verification request sent by Meta when the webhook is configured in the App Dashboard."""
+    mode = request.args.get("hub.mode", "")
+    token = request.args.get("hub.verify_token", "")
+    challenge = request.args.get("hub.challenge", "")
+    if (
+        mode == "subscribe"
+        and WEBHOOK_VERIFY_TOKEN
+        and hmac.compare_digest(token.encode(), WEBHOOK_VERIFY_TOKEN.encode())
+    ):
+        return challenge, 200, {"Content-Type": "text/plain"}
+    return "Verification failed", 403
+
+
+@app.post("/webhooks")
+def webhooks_event():
+    """Event notification from Meta: JSON payload signed with the app secret."""
+    body = request.get_data()  # raw bytes, needed for the signature check
+    if META_APP_SECRET:
+        signature = request.headers.get("X-Hub-Signature-256", "")
+        expected = "sha256=" + hmac.new(META_APP_SECRET.encode(), body, hashlib.sha256).hexdigest()
+        if not hmac.compare_digest(signature.encode(), expected.encode()):
+            log.warning("Webhook rejected: invalid X-Hub-Signature-256")
+            return "Invalid signature", 403
+    else:
+        log.warning("META_APP_SECRET is not set: webhook signature is NOT verified")
+    payload = request.get_json(silent=True, force=True)
+    log.info("Webhook event: %s", payload)
+    # Meta expects a quick 200 OK; otherwise it retries delivery.
+    return "EVENT_RECEIVED", 200
+
+
+@app.get("/calendar")
+def calendar_root():
+    return redirect("/calendar/")
+
+
+@app.get("/calendar/")
+@app.get("/calendar/<path:filename>")
+def calendar_files(filename="index.html"):
+    if filename == "index.html":
+        # Authorize with Google only when the user actually opens the calendar.
+        try:
+            get_credentials()
+        except Exception as e:
+            return f"Google authorization failed: {e}", 500
+    return send_from_directory(CALENDAR_DIR, filename)  # safe_join prevents path traversal
 
 
 @app.get("/api/calendars")
@@ -244,8 +351,6 @@ def delete_event(event_id):
 
 
 if __name__ == "__main__":
-    # Authorize up front so the browser consent happens before the server starts.
-    get_credentials()
     port = int(os.environ.get("PORT", 5000))
     print(f"Open http://127.0.0.1:{port}")
     app.run(host="127.0.0.1", port=port, debug=False)
