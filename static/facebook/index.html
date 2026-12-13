@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Facebook bot</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>Facebook comment bot</h1>
+    <nav>
+      <a href="/admin.html">← Admin</a>
+      <form method="post" action="/logout"><button type="submit">Logout</button></form>
+    </nav>
+  </header>
+  <div id="flash" hidden></div>
+
+  <main>
+    <!-- 1. Connection -->
+    <section class="card">
+      <h2>1. Facebook connection</h2>
+      <div id="fb-status" class="checklist">Loading…</div>
+      <div id="fb-choose" hidden>
+        <p>Choose the page the bot should work for:</p>
+        <div class="row"><select id="fb-pages"></select><button id="fb-pick" class="primary">Use this page</button></div>
+      </div>
+      <div class="row">
+        <a id="fb-connect" class="button primary" href="/facebook/connect">Connect with Facebook</a>
+        <button id="fb-subscribe">Subscribe page to comments</button>
+        <button id="fb-register">Register webhook in the app</button>
+        <button id="fb-disconnect" class="danger">Disconnect</button>
+        <a id="fb-dashboard" class="button" target="_blank" rel="noopener">Open App Dashboard ↗</a>
+      </div>
+      <p class="hint">“Connect with Facebook” opens Facebook Login, where you grant the app access to your page, and then returns here.
+        Settings that cannot be done from here are listed in <code>facebook-settings.md</code>.</p>
+    </section>
+
+    <!-- 2. Mode -->
+    <section class="card">
+      <h2>2. Bot mode</h2>
+      <div class="row" id="mode">
+        <label><input type="radio" name="mode" value="off"> Off</label>
+        <label><input type="radio" name="mode" value="dry-run"> Dry run (decide and log, send nothing)</label>
+        <label><input type="radio" name="mode" value="live"> Live (send Messenger replies)</label>
+      </div>
+    </section>
+
+    <!-- 3. Rules -->
+    <section class="card">
+      <h2>3. Reply rules</h2>
+      <p class="hint">Rules are checked from top to bottom; the first match sends its response as a Messenger message to the commenter.
+        Separate words with commas. Matching ignores case and works on whole words; <code>*</code> is a wildcard (<code>pric*</code> = price, pricing).
+        “Any” needs one included word, “All” needs every one; a rule with no included words matches everything.
+        A comment with any excluded word never matches. In the response, <code>{name}</code> and <code>{first_name}</code> are replaced by the commenter’s name.
+        If no rule matches, the AI answers (section 4).</p>
+      <table id="rules">
+        <thead><tr><th></th><th>Included words</th><th>Match</th><th>Excluded words</th><th>Response</th><th>On</th><th></th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <div class="row"><button id="rule-add" class="primary">+ Add rule</button></div>
+    </section>
+
+    <!-- 4. AI -->
+    <section class="card">
+      <h2>4. AI fallback</h2>
+      <div class="row">
+        <label><input type="checkbox" id="ai-enabled"> Use AI when no rule matches</label>
+        <label>Connection: <select id="ai-active"></select></label>
+      </div>
+
+      <h3>AI connections</h3>
+      <div class="two">
+        <div>
+          <ul id="ai-list" class="list"></ul>
+          <div class="row">
+            <select id="ai-preset"></select>
+            <button id="ai-new">+ New connection</button>
+          </div>
+        </div>
+        <form id="ai-form" hidden>
+          <input type="hidden" name="id">
+          <label>Name <input name="name" required></label>
+          <label>Engine
+            <select name="engine">
+              <option value="anthropic">anthropic — Claude via official SDK</option>
+              <option value="http">http — any JSON API (template)</option>
+            </select>
+          </label>
+          <label>Model <input name="model"></label>
+          <label>API key <input name="api_key" autocomplete="off" placeholder="key, or ${ENV_VAR_NAME} from .env"></label>
+          <p class="hint" id="key-hint"></p>
+          <div class="eng anthropic">
+            <label>Effort
+              <select name="effort"><option value="">(model default)</option><option>low</option><option>medium</option><option>high</option><option>xhigh</option><option>max</option></select>
+            </label>
+            <label>Max tokens <input name="max_tokens" type="number" min="1"></label>
+            <label class="inline"><input type="checkbox" name="fallback"> Server-side refusal fallback (Claude API)</label>
+          </div>
+          <div class="eng http">
+            <label>URL <input name="url"></label>
+            <label>Headers (JSON) <textarea name="headers" rows="3"></textarea></label>
+            <label>Body (JSON) <textarea name="body" rows="9"></textarea></label>
+            <label>Reply path in the JSON response <input name="response_path" placeholder="choices.0.message.content"></label>
+            <p class="hint">Placeholders: <code>{{system}}</code> (AI rules file), <code>{{message}}</code> (comment), <code>{{prompt}}</code> (comment + commenter name),
+              <code>{{user_name}}</code>, <code>{{user_id}}</code>, <code>{{comment_id}}</code>, <code>{{post_id}}</code>, <code>{{page_name}}</code>,
+              <code>{{model}}</code>, <code>{{api_key}}</code>, <code>{{max_tokens}}</code>. Leave the path empty if the response is plain text.</p>
+          </div>
+          <label>Timeout, s <input name="timeout" type="number" min="1"></label>
+          <div class="row">
+            <button type="submit" class="primary">Save</button>
+            <button type="button" id="ai-test">Test</button>
+            <button type="button" id="ai-delete" class="danger">Delete</button>
+          </div>
+          <pre id="ai-test-out" hidden></pre>
+        </form>
+      </div>
+
+      <h3>AI rules (<code id="rules-file">ai-rules.txt</code>)</h3>
+      <p class="hint">Sent as the system prompt with every comment. If the AI answers exactly <code>NO_REPLY</code>, no message is sent.</p>
+      <textarea id="ai-rules" rows="14"></textarea>
+      <div class="row"><button id="ai-rules-save" class="primary">Save rules</button></div>
+    </section>
+
+    <!-- 5. Test -->
+    <section class="card">
+      <h2>5. Try a comment</h2>
+      <p class="hint">Runs the same decision as a real comment (rules, then AI) without sending anything.</p>
+      <div class="row">
+        <input id="test-name" placeholder="Commenter name" value="Test User">
+        <input id="test-msg" class="grow" placeholder="Comment text">
+        <button id="test-run" class="primary">Check</button>
+      </div>
+      <pre id="test-out" hidden></pre>
+    </section>
+
+    <!-- 6. Log -->
+    <section class="card">
+      <h2>6. Recent comments <button id="log-refresh" class="small">Refresh</button></h2>
+      <table id="log">
+        <thead><tr><th>Time (UTC)</th><th>From</th><th>Comment</th><th>Source</th><th>Reply</th><th>Status</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </section>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>

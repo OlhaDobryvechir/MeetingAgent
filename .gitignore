@@ -3,3 +3,4 @@ token.json
 GoogleCalendarSettings.txt
 .venv/
 __pycache__/
+data/

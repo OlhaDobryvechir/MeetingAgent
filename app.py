@@ -1,11 +1,10 @@
-"""Flask backend for a Google Calendar month viewer/editor.
+"""Flask backend: admin login, Google Calendar month viewer/editor, Facebook comment bot (see bot/).
 
 Uses OAuth credentials of a *Desktop app* client (installed-app flow).
 Google authorization runs lazily, the first time the calendar page (or a calendar API)
 is opened: a browser window opens for consent and the token is cached in token.json.
 """
 import calendar as pycal
-import hashlib
 import hmac
 import logging
 import os
@@ -34,6 +33,7 @@ SCOPES = [
 
 STATIC_DIR = os.path.join(BASE_DIR, "static")
 CALENDAR_DIR = os.path.join(STATIC_DIR, "calendar")
+FACEBOOK_DIR = os.path.join(STATIC_DIR, "facebook")
 
 # Static files are served by explicit routes below so that access can be checked.
 app = Flask(__name__, static_folder=None)
@@ -44,11 +44,12 @@ ADMIN_USER = os.environ.get("ADMIN_USER", "")
 ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "")
 PUBLIC_PATHS = {"/", "/index.html", "/login", "/logout", "/webhooks"}
 
-# Meta (Facebook Graph API) webhooks
-WEBHOOK_VERIFY_TOKEN = os.environ.get("WEBHOOK_VERIFY_TOKEN", "")
-META_APP_SECRET = os.environ.get("META_APP_SECRET", "")
-log = logging.getLogger("webhooks")
 logging.basicConfig(level=logging.INFO)
+
+# Facebook comment bot: /webhooks (public), /facebook/connect|callback, /api/facebook/*, /api/bot/*
+from bot.routes import bp as bot_blueprint  # noqa: E402 - imported after load_dotenv() on purpose
+
+app.register_blueprint(bot_blueprint)
 
 _creds = None
 _creds_lock = threading.Lock()
@@ -148,37 +149,15 @@ def admin():
     return send_from_directory(STATIC_DIR, "admin.html")
 
 
-@app.get("/webhooks")
-def webhooks_verify():
-    """Verification request sent by Meta when the webhook is configured in the App Dashboard."""
-    mode = request.args.get("hub.mode", "")
-    token = request.args.get("hub.verify_token", "")
-    challenge = request.args.get("hub.challenge", "")
-    if (
-        mode == "subscribe"
-        and WEBHOOK_VERIFY_TOKEN
-        and hmac.compare_digest(token.encode(), WEBHOOK_VERIFY_TOKEN.encode())
-    ):
-        return challenge, 200, {"Content-Type": "text/plain"}
-    return "Verification failed", 403
+@app.get("/facebook")
+def facebook_root():
+    return redirect("/facebook/")
 
 
-@app.post("/webhooks")
-def webhooks_event():
-    """Event notification from Meta: JSON payload signed with the app secret."""
-    body = request.get_data()  # raw bytes, needed for the signature check
-    if META_APP_SECRET:
-        signature = request.headers.get("X-Hub-Signature-256", "")
-        expected = "sha256=" + hmac.new(META_APP_SECRET.encode(), body, hashlib.sha256).hexdigest()
-        if not hmac.compare_digest(signature.encode(), expected.encode()):
-            log.warning("Webhook rejected: invalid X-Hub-Signature-256")
-            return "Invalid signature", 403
-    else:
-        log.warning("META_APP_SECRET is not set: webhook signature is NOT verified")
-    payload = request.get_json(silent=True, force=True)
-    log.info("Webhook event: %s", payload)
-    # Meta expects a quick 200 OK; otherwise it retries delivery.
-    return "EVENT_RECEIVED", 200
+@app.get("/facebook/")
+@app.get("/facebook/<path:filename>")
+def facebook_files(filename="index.html"):
+    return send_from_directory(FACEBOOK_DIR, filename)
 
 
 @app.get("/calendar")

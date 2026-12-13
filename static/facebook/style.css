@@ -1,0 +1,61 @@
+:root {
+  --bg: #f4f5f7; --card: #fff; --text: #1f2328; --muted: #6b7280;
+  --accent: #1a73e8; --border: #e2e4e8; --danger: #d93025; --ok: #188038; --warn: #b06000;
+}
+* { box-sizing: border-box; }
+body { margin: 0; font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); }
+header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 24px; background: var(--card); border-bottom: 1px solid var(--border); }
+header nav { display: flex; gap: 12px; align-items: center; }
+header a { color: var(--accent); text-decoration: none; }
+h1 { margin: 0; font-size: 20px; }
+h2 { margin: 0 0 12px; font-size: 17px; display: flex; align-items: center; gap: 12px; }
+h3 { margin: 20px 0 8px; font-size: 15px; }
+main { padding: 24px; display: flex; flex-direction: column; gap: 16px; max-width: 1200px; margin: 0 auto; }
+.card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 18px 20px; box-shadow: 0 1px 2px rgba(0,0,0,.04); }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0; }
+.grow { flex: 1; min-width: 200px; }
+.hint { color: var(--muted); margin: 6px 0; }
+input, select, textarea, button, .button { font: inherit; padding: 6px 10px; border: 1px solid var(--border); border-radius: 6px; background: #fff; color: inherit; }
+textarea { width: 100%; font-family: ui-monospace, Consolas, monospace; font-size: 13px; resize: vertical; }
+button, .button { cursor: pointer; text-decoration: none; display: inline-block; }
+button:hover, .button:hover { border-color: var(--accent); }
+.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.primary:hover { background: #1558b0; }
+.danger { color: var(--danger); }
+.small { padding: 2px 8px; font-size: 12px; font-weight: normal; }
+code { background: #f1f3f4; padding: 1px 4px; border-radius: 4px; font-size: 12.5px; }
+pre { background: #f8f9fb; border: 1px solid var(--border); border-radius: 6px; padding: 10px; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+#flash { position: sticky; top: 0; z-index: 5; padding: 10px 24px; background: #e6f4ea; color: var(--ok); border-bottom: 1px solid #b7dfc2; }
+#flash.error { background: #fce8e6; color: var(--danger); border-color: #f4c7c3; }
+
+.checklist div { padding: 3px 0; }
+.checklist .ok::before { content: "✔ "; color: var(--ok); }
+.checklist .bad::before { content: "✖ "; color: var(--danger); }
+.checklist .warn::before { content: "● "; color: var(--warn); }
+
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; vertical-align: top; padding: 6px; border-bottom: 1px solid var(--border); }
+th { color: var(--muted); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: .03em; }
+#rules textarea { min-height: 56px; font-family: inherit; font-size: 14px; }
+#rules td.move { white-space: nowrap; width: 1%; }
+#rules td.move button { padding: 0 6px; }
+#rules tr.dirty td { background: #fff8e1; }
+#log td { overflow-wrap: anywhere; }
+.status-sent { color: var(--ok); }
+.status-error { color: var(--danger); }
+.status-dry-run { color: var(--accent); }
+.status-skipped, .status-processing { color: var(--muted); }
+
+.two { display: grid; grid-template-columns: minmax(220px, 1fr) 2fr; gap: 20px; }
+@media (max-width: 800px) { .two { grid-template-columns: 1fr; } }
+.list { list-style: none; margin: 0; padding: 0; border: 1px solid var(--border); border-radius: 6px; }
+.list li { padding: 8px 10px; border-bottom: 1px solid var(--border); cursor: pointer; display: flex; justify-content: space-between; gap: 8px; }
+.list li:last-child { border-bottom: 0; }
+.list li.sel { background: #e8f0fe; }
+.list li .meta { color: var(--muted); font-size: 12px; }
+.list li.empty { color: var(--muted); cursor: default; font-style: italic; }
+#ai-form { display: flex; flex-direction: column; gap: 8px; }
+#ai-form label { display: flex; flex-direction: column; gap: 3px; font-weight: 500; }
+#ai-form label.inline { flex-direction: row; align-items: center; gap: 6px; font-weight: normal; }
+#ai-form .eng { display: flex; flex-direction: column; gap: 8px; }

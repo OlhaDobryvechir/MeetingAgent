@@ -19,9 +19,21 @@ Open http://127.0.0.1:5000, log in, and pick **Calendar** from the admin menu. T
 If the OAuth consent screen is in **Testing** mode, add your Google account under *Test users*.
 Delete `token.json` to sign in again (for example, after changing scopes).
 
-## Meta webhooks (`/webhooks`)
-Endpoint for [Graph API webhooks](https://developers.facebook.com/docs/graph-api/webhooks/getting-started). It is public (no login).
-- `GET /webhooks` answers Meta's verification request: if `hub.mode=subscribe` and `hub.verify_token` equals `WEBHOOK_VERIFY_TOKEN`, it returns `hub.challenge`; otherwise 403.
-- `POST /webhooks` receives event notifications, checks the `X-Hub-Signature-256` header against `META_APP_SECRET` (App Dashboard → Settings → Basic → App Secret), logs the payload and returns 200.
+## Facebook comment bot (Admin → Facebook bot, `/facebook/`)
+When someone comments on a post of your Facebook page, the bot answers them with a **private reply in Messenger**:
+1. Meta calls `POST /webhooks` (public; signature checked with `META_APP_SECRET`; `GET /webhooks` answers Meta's verification with `WEBHOOK_VERIFY_TOKEN`).
+2. The comment is checked against the **rules table** (included words, any/all, excluded words, response), top to bottom; the first match's response is sent.
+3. If no rule matches and the AI fallback is on, the selected **AI connection** writes the reply, with `ai-rules.txt` as its instructions (`NO_REPLY` = send nothing).
+4. Each comment is handled once (Meta retries are ignored) and is listed under *Recent comments*.
 
-In the App Dashboard, set the Callback URL to `https://<your-domain>/webhooks` and the Verify Token to the value of `WEBHOOK_VERIFY_TOKEN`. Meta requires HTTPS with a valid (not self-signed) certificate, so put the app behind a reverse proxy with TLS, or a tunnel such as ngrok, for testing.
+Modes: **Off**, **Dry run** (default: decide and log, send nothing), **Live**.
+
+AI connections are configured in the UI: engine `anthropic` (Claude via the official SDK) or `http` (any JSON API with a request template and a reply path).
+Presets: Anthropic, OpenAI-compatible (OpenAI, Groq, Mistral, OpenRouter, LM Studio...), Gemini, Ollama, custom agent. API keys can be written as `${ENV_VAR}` to read them from `.env`.
+
+Data (rules, AI connections, connected page token, comment log) is in `data/bot.db` (SQLite, not in git). Code: `bot/` (`routes.py`, `facebook.py`, `matcher.py`, `ai.py`, `storage.py`) and `static/facebook/`.
+
+Setup on other systems:
+- `facebook-settings.md`: Meta app, permissions, webhook, App Review
+- `ngrok-settings.md`: public HTTPS URL for local testing
+- `anthropic-settings.md`, `openai-settings.md`, `google-gemini-settings.md`, `custom-ai-agent-settings.md`: AI providers
